@@ -66,9 +66,9 @@ export default function OrdersPage({
     const query = search.trim().toLowerCase();
 
     return state.orders.filter(order =>
-      order.orderId.toString().includes(query) ||
-      order.customerId.toString().includes(query) ||
-      order.status.toLowerCase().includes(query)
+      String(order.orderId || "").toString().includes(query) ||
+      String(order.customerId || "").toString().includes(query) ||
+      String(order.Status || "").toLowerCase().includes(query)
     );
 
   }, [state.orders, search]);
@@ -127,7 +127,7 @@ export default function OrdersPage({
                     <td>{order.customerId}</td>
                     <td>
                       <span className="order-status">
-                        {order.status}
+                        {order.Status}
                       </span>
                     </td>
                   </tr>
