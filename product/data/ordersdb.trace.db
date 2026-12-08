@@ -1,0 +1,4 @@
+2026-12-08 22:54:08.901502+05:30 jdbc[13]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "SELECT * FROM ORDERS ORDERS \000d\000a[*]ORDER_ITEMS"; SQL statement:
+SELECT * FROM ORDERS ORDERS 
+ORDER_ITEMS [42000-240]
