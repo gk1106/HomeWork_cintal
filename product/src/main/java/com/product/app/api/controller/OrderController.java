@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RestController 
 @Validated 
 @RequiredArgsConstructor 
+@CrossOrigin (origins = "http://localhost:5173")
 @RequestMapping("/orders")
 public class OrderController {
      private final OrderService orderService;
