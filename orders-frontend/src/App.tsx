@@ -1,7 +1,7 @@
 
 
 import './App.css'
-import OrdersPage from './Components/orderPage.tsx'
+import OrdersPage from './Components/OrderPage.tsx'
 
 
 function App() {

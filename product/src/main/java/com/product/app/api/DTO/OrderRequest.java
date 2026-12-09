@@ -3,6 +3,7 @@ package com.product.app.api.DTO;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -10,5 +11,5 @@ import jakarta.validation.constraints.Positive;
 
 public record OrderRequest(
     @NotNull @Positive  Long customerId,
-    @NotNull List<@NotNull @Valid  OrderItemRequest> items) {} ;
+    @NotEmpty List<@NotNull @Valid OrderItemRequest> items) {}
 
