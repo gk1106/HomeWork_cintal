@@ -1,108 +1,138 @@
-# Order Management Take Home
+Order Management Application
+This project is a simple full-stack order management application. I used Spring Boot for the REST API, React with TypeScript for the frontend, and H2 for local database storage. I also prepared a GitHub Actions pipeline and an Azure deployment approach.
+1. Technology Stack
+- Backend: Java, Spring Boot, Spring Data JPA, Maven
+- Frontend: React, TypeScript, Vite
+- Database: H2
+- Testing: JUnit, Vitest and React Testing Library
+- CI/CD: GitHub Actions
+- Cloud: Azure App Service, Key Vault, Azure Managed Redis and Application Insights
+2. How to Run the Project
+Backend
+cd backend
+mvn spring-boot:run
+The API runs at http://localhost:8080.
+Frontend
+cd frontend
+npm install
+Create a .env file in the frontend folder:
+VITE_API_URL=http://localhost:8080
+npm run dev
+Open http://localhost:5173.
+3. Exercise 1 - Spring Boot REST API
+I separated the application into controller, service and repository layers. The controller handles HTTP requests, the service handles business logic, and the repository handles database operations.
+Create an order
+POST /orders
 
-A small Spring Boot API and React/TypeScript client for creating and browsing customer orders. The local demo uses H2; the cloud workflow is prepared but deployment remains opt-in.
-
-## Status
-
-| Area | Status |
-| --- | --- |
-| `POST /orders`, `GET /orders`, service/repository layers, H2 persistence | Implemented |
-| Request validation and duplicate prevention with a database unique constraint | Implemented |
-| Orders table, loading/error states, client-side search | Implemented |
-| Frontend component tests | Tested: 7 Vitest tests passed |
-| Frontend production build | Tested: `npm run build` passed |
-| Backend Maven tests | Tested: `mvnw test` passed (1 Spring context smoke test) |
-| GitHub Actions build/test pipeline and gated Azure staging/production jobs | Implemented in `.github/workflows/ci-cd.yml`; Azure deployment is opt-in |
-| Key Vault, Redis, Application Insights integration | Proposed architecture only; not wired into this application |
-| Azure App Service instance | Not provisioned: subscription has zero F1 instance quota |
-
-## Local setup
-
-Requirements: Java 17 or later, Node.js 22, and npm. H2 runs in-process; no external database or Azure account is needed.
-
-1. Start the API:
-
-   ```powershell
-   cd product
-   .\mvnw.cmd spring-boot:run
-   ```
-
-   It listens on `http://localhost:8083`. The file-backed H2 database is stored under `product/data/`. The H2 console is at `http://localhost:8083/h2-console` (JDBC URL `jdbc:h2:file:./data/ordersdb`, user `sa`, blank password). This console and its development credentials are for local demo use.
-
-2. In another terminal, configure and start the client:
-
-   ```powershell
-   cd orders-frontend
-   Copy-Item .env.example .env
-   npm ci
-   npm run dev
-   ```
-
-   Open the Vite URL, normally `http://localhost:5173`. `VITE_API_URL` points to the API base URL; the checked-in `.env.example` is a local, non-secret setting.
-
-## API
-
-### Create an order
-
-`Idempotency-Key` is required (nonblank, maximum 100 characters). A successful creation returns `201 Created` and a `Location` header.
-
-```powershell
-curl.exe -i -X POST http://localhost:8083/orders `
-  -H "Content-Type: application/json" `
-  -H "Idempotency-Key: checkout-1001" `
-  -d '{"customerId":101,"items":[{"productId":501,"quantity":2}]}'
-```
-
+Headers:
+Content-Type: application/json
+Idempotency-Key: ORDER-001
+Request body:
+{
+  "customerId": 101,
+  "items": [
+    { "productId": 501, "quantity": 2 },
+    { "productId": 502, "quantity": 3 }
+  ]
+}
 Example response:
+{
+  "orderId": 1,
+  "customerId": 101,
+  "status": "CREATED"
+}
+Validation and duplicate prevention
+I validate the customer ID, order items, product IDs and quantities before saving an order. To prevent duplicate orders, I use an idempotency key along with the customer ID. A database unique constraint provides additional protection when concurrent requests arrive with the same key.
+Status code	Meaning
+201 Created	Order created successfully
+400 Bad Request	Invalid request or missing required input
+409 Conflict	Duplicate order request
+200 OK	Orders retrieved successfully
 
-```json
-{"orderId":1,"customerId":101,"Status":"CREATED"}
-```
 
-The same `(customerId, Idempotency-Key)` pair returns `409 Conflict`. Invalid/missing request fields return `400 Bad Request`.
+Retrieve orders
+GET /orders returns the list of orders for the frontend.
 
-### List orders
-
-```powershell
-curl.exe -i http://localhost:8083/orders
-```
-
-Returns `200 OK` with an array of order summaries. Health is available at `GET /actuator/health`.
-
-## Duplicate prevention
-
-The service first checks whether the customer and idempotency key already exist, for a clear early conflict response. The `orders` table also has a unique constraint on `(customer_id, idempotency_key)`. That database constraint is the concurrency-safe guarantee if two requests race past the service check; the persistence error is translated to `409 Conflict`. Keys are scoped by customer, so a key can be reused by a different customer. The current API rejects duplicate keys; it does not replay the original response body.
-
-## Frontend tests and build
-
-From `orders-frontend/`:
-
-```sh
-npm ci
+I chose H2 because it is easy to configure and suitable for local development. For production, I would use a persistent database such as Azure Database for PostgreSQL. The current in-memory H2 database does not retain data after application shutdown.
+4. Exercise 2 - React and TypeScript
+The frontend calls GET /orders and displays the order ID, customer ID and status in a table.
+- useEffect loads the orders when the page opens.
+- useState manages orders, loading, errors and search input.
+- useMemo filters the existing orders by order ID, customer ID or status without making another API call.
+- TypeScript defines the order model and component props.
+- Loading, error and empty-result messages are displayed when appropriate.
+- AbortController cancels pending requests when the component unmounts.
+Testing
+The frontend tests cover loading, successful responses, API errors, search filtering, empty results and clearing the search.
+cd frontend
 npm run test:run
 npm run build
-```
+To run backend tests:
+cd backend
+mvn clean verify
+5. Exercise 3 - Azure Delivery and CI/CD
+Step 1: GitHub Actions
+The workflow is defined in .github/workflows/ci-cd.yml.
+1. Trigger the pipeline on pushes and pull requests to the main branch.
+2. Build and test the Spring Boot and React applications in parallel.
+3. Upload the JAR and frontend build artifacts.
+4. Authenticate with Azure using OIDC, without storing a client password.
+5. Deploy the backend JAR to an App Service staging slot.
+6. Check /actuator/health before production deployment.
+7. Require manual approval through GitHub environment protection rules.
+8. Swap the staging slot into production and check application health again.
+The workflow builds the frontend but deploys only the backend. The frontend can be hosted separately in a production setup. Deployment slots require a supported App Service plan, and manual approval requires supported GitHub environment protection settings.
+Step 2: Azure Key Vault
+I created a Key Vault and a demo secret. My approach is to enable managed identity on App Service, grant it the Key Vault Secrets User role, and configure Key Vault references in App Service environment variables. This avoids hardcoding credentials in source code or GitHub.
 
-Tests use Vitest, jsdom, and React Testing Library. The current component suite covers loading, successful rendering, API errors, filtering, empty search results, and avoiding refetches during local search.
+Example reference:
+@Microsoft.KeyVault(SecretUri=[https://<vault-name>.vault.azure.net/secrets/external-api-key/](https://orders-kv-gk-1106.vault.azure.net/secrets/external-api-key/96fe1cb29c1a42dfa1c138031ea183f1))
 
-## CI and Azure deployment design
+Step 3: Redis caching
+I would use Azure Managed Redis with the cache-aside pattern for frequently requested orders.
+- On a cache hit, return the cached result.
+- On a cache miss, query the database and populate the cache with a five-minute TTL.
+- Invalidate the relevant cache after an order is successfully committed.
+- Use customer or tenant-specific cache keys where access is restricted.
+Redis improves read performance but does not replace the database or its duplicate-prevention constraint.
+Step 4: Application Insights
+I would enable Application Insights to monitor API response times, failed requests, exceptions, database dependencies and availability. I would also configure Azure Monitor alerts for high error rates and slow responses.
 
-`.github/workflows/ci-cd.yml` builds/tests the API and client on pushes and pull requests to `main`, and stores their build artifacts. Deployment jobs run only for `main` when the repository variable `ENABLE_AZURE_DEPLOYMENT` is the string `true`; setting it to `false` (or leaving it unset) disables both Azure deployment jobs while CI still runs. The staging job uses GitHub Actions OIDC through `azure/login`, deploys the API artifact to the App Service `staging` slot, and checks `/actuator/health`. The production job uses the protected GitHub `production` environment for manual approval, swaps staging into production, and checks production health.
+If a release causes issues, I would swap the deployment slots back, provided database changes remain backward-compatible.
+5. Current Implementation Status
+Feature	Status
+Spring Boot API and H2	Implemented locally
+React table and search	Implemented locally
+Frontend automated tests	Test cases prepared; run commands above to verify
+GitHub Actions workflow	Configured
+Azure OIDC identity mapping	Configured
+Azure Key Vault and demo secret	Created
+Live App Service deployment	Blocked by Azure F1 quota
+Runtime Key Vault integration	Proposed; not verified
+Redis and Application Insights	Proposed production design
 
-OIDC federation and identity mapping are already configured. The workflow expects these GitHub Actions variables: `ENABLE_AZURE_DEPLOYMENT`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_WEBAPP_NAME`, and `AZURE_RESOURCE_GROUP`. Configure required reviewers on the GitHub `production` environment to enforce manual approval. No credential or secret value belongs in source control. The workflow has not been exercised against a live App Service.
 
-**Quota blocker:** the Azure subscription currently has zero F1 App Service instance quota. No App Service has been created and no Azure resources were provisioned for this preparation. Keep `ENABLE_AZURE_DEPLOYMENT=false` until the target App Service and slots exist and the staging endpoint can be reached.
+My Azure subscription currently has a quota of zero F1 App Service instances, which prevented the live deployment. The CI workflow can still run independently by setting the GitHub repository variable ENABLE_AZURE_DEPLOYMENT=false.
+6. Future Improvements
+For production, I would replace H2 with PostgreSQL, add authentication and authorization, introduce database migrations, enable Redis caching and monitoring, and complete the staging-to-production deployment once Azure resources are available.
 
-### Proposed cloud integrations (not implemented)
 
-- **Azure Key Vault:** enable the App Service managed identity, grant it least-privilege secret read access (for example, Key Vault Secrets User), and configure the app to resolve secret references at runtime. The demo secret exists in Azure, but this code does not fetch it. Keep secret values out of GitHub variables and logs.
-- **Redis cache-aside:** cache read-heavy order lookups with a bounded TTL; on a cache miss, read from the database and populate Redis. After a successful create, invalidate affected order/list keys (or update them after commit) so stale order lists are not served. Do not cache failed writes, and define a clear fallback when Redis is unavailable.
-- **Application Insights:** add the Azure Monitor instrumentation to capture request traces, dependency timings, exceptions, and availability/health signals. Add alerts for elevated API failures and latency. No telemetry SDK or exporter is currently configured.
+----------------------------------------------------------------------------------------------
 
-## Project layout
 
-```text
-product/              Spring Boot API, H2 configuration, Maven tests
-orders-frontend/      React + TypeScript UI, Vitest tests
-.github/workflows/    GitHub Actions CI and opt-in Azure deployment
-```
+Redis Cache
+I would add Redis caching in the service layer for the GET /orders API to avoid repeated database calls.
+
+If the data is available in Redis, I would return it directly. Otherwise, I would fetch it from the database and store it in Redis. I would set a cache expiry of 5 minutes and clear the cache after a new order is successfully created.
+
+This helps improve response time, reduce database load and handle more requests.
+Application Insights
+After release, I would monitor the following:
+- API response time and request count.
+- Failed requests and HTTP error codes.
+- Application exceptions.
+- Database and Redis performance.
+- Application availability.
+I would also configure alerts for high error rates, slow responses and application downtime to identify and resolve issues quickly.
+
+Note: Redis and Application Insights are proposed production improvements and have not been implemented or verified due to the Azure quota limitation.
