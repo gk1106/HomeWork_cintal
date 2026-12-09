@@ -41,6 +41,8 @@ Example response:
   "customerId": 101,
   "status": "CREATED"
 }
+<img width="1502" height="989" alt="Screenshot 2026-12-09 084052" src="https://github.com/user-attachments/assets/1ea3f931-62d8-4647-91ff-048e633e8643" />
+
 Validation and duplicate prevention
 I validate the customer ID, order items, product IDs and quantities before saving an order. To prevent duplicate orders, I use an idempotency key along with the customer ID. A database unique constraint provides additional protection when concurrent requests arrive with the same key.
 Status code	Meaning
@@ -62,6 +64,9 @@ The frontend calls GET /orders and displays the order ID, customer ID and status
 - TypeScript defines the order model and component props.
 - Loading, error and empty-result messages are displayed when appropriate.
 - AbortController cancels pending requests when the component unmounts.
+
+<img width="1919" height="990" alt="Screenshot 2026-12-09 084038" src="https://github.com/user-attachments/assets/0b8f97f5-d8ca-47e8-9c7b-4b082658867b" />
+
 Testing
 The frontend tests cover loading, successful responses, API errors, search filtering, empty results and clearing the search.
 cd frontend
