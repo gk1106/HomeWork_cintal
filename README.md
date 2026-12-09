@@ -11,12 +11,12 @@ This project is a simple full-stack order management application. I used Spring 
 Backend
 cd backend
 mvn spring-boot:run
-The API runs at http://localhost:8080.
+The API runs at http://localhost:8083.
 Frontend
 cd frontend
 npm install
 Create a .env file in the frontend folder:
-VITE_API_URL=http://localhost:8080
+VITE_API_URL=http://localhost:8083
 npm run dev
 Open http://localhost:5173.
 3. Exercise 1 - Spring Boot REST API
