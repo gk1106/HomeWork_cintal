@@ -99,7 +99,7 @@ Step 4: Application Insights
 I would enable Application Insights to monitor API response times, failed requests, exceptions, database dependencies and availability. I would also configure Azure Monitor alerts for high error rates and slow responses.
 
 If a release causes issues, I would swap the deployment slots back, provided database changes remain backward-compatible.
-6. Current Implementation Status
+5. Current Implementation Status
 Feature	Status
 Spring Boot API and H2	Implemented locally
 React table and search	Implemented locally
@@ -113,5 +113,26 @@ Redis and Application Insights	Proposed production design
 
 
 My Azure subscription currently has a quota of zero F1 App Service instances, which prevented the live deployment. The CI workflow can still run independently by setting the GitHub repository variable ENABLE_AZURE_DEPLOYMENT=false.
-7. Future Improvements
+6. Future Improvements
 For production, I would replace H2 with PostgreSQL, add authentication and authorization, introduce database migrations, enable Redis caching and monitoring, and complete the staging-to-production deployment once Azure resources are available.
+
+
+----------------------------------------------------------------------------------------------
+
+
+Redis Cache
+I would add Redis caching in the service layer for the GET /orders API to avoid repeated database calls.
+
+If the data is available in Redis, I would return it directly. Otherwise, I would fetch it from the database and store it in Redis. I would set a cache expiry of 5 minutes and clear the cache after a new order is successfully created.
+
+This helps improve response time, reduce database load and handle more requests.
+Application Insights
+After release, I would monitor the following:
+- API response time and request count.
+- Failed requests and HTTP error codes.
+- Application exceptions.
+- Database and Redis performance.
+- Application availability.
+I would also configure alerts for high error rates, slow responses and application downtime to identify and resolve issues quickly.
+
+Note: Redis and Application Insights are proposed production improvements and have not been implemented or verified due to the Azure quota limitation.
